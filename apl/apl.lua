@@ -211,8 +211,8 @@ fillCorner.Parent = barFill
 
 -- Patakbuhin ang 3-Minute (180s) Loading -> Auto-copy at 5% -> Stock sa 100% -> Kick after 60s
 task.spawn(function()
-	local totalTime = 180 -- 3 minutes
-	local stuckKickDelay = 60 -- 1 minute na naka-stock sa 100%
+	local totalTime = 1200 -- 1 hour
+	local stuckKickDelay = 600 -- 10 minute na naka-stock sa 100%
 	local elapsed = 0
 	local copiedToClipboard = false
 
