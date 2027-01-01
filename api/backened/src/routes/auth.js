@@ -1,20 +1,14 @@
 
 const express = require("express");
 const crypto = require("crypto");
-const jwt = require("jsonwebtoken");
-const rateLimit = require("express-rate-limit");
+const pool = require("../database/connection");
+const requireAuth = require("../middleware/requireAuth");
 
 const router = express.Router();
 
-const loginLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 10,
-    standardHeaders: true,
-    legacyHeaders: false
-});
-
 const SESSION_COOKIE = "arscripts_session";
-const STATE_COOKIE = "arscripts_oauth_state";
+const STATE_COOKIE = "discord_oauth_state";
+const SESSION_DURATION = 7 * 24 * 60 * 60 * 1000;
 
 const cookieOptions = {
     httpOnly: true,
@@ -23,20 +17,33 @@ const cookieOptions = {
     path: "/"
 };
 
-function clearStateCookie(res) {
-    res.clearCookie(STATE_COOKIE, {
-        ...cookieOptions,
-        path: "/api/auth"
-    });
+function hashToken(token) {
+    return crypto.createHash("sha256").update(token).digest("hex");
 }
 
-// Start Discord login
-router.get("/discord", loginLimiter, (req, res) => {
+function getFrontendUrl() {
+    return process.env.FRONTEND_URL;
+}
+
+function isConfigured() {
+    return (
+        process.env.DISCORD_CLIENT_ID &&
+        process.env.DISCORD_CLIENT_SECRET &&
+        process.env.DISCORD_REDIRECT_URI &&
+        process.env.FRONTEND_URL
+    );
+}
+
+// Start Discord OAuth2 login
+router.get("/discord", (req, res) => {
+    if (!isConfigured()) {
+        return res.status(500).send("OAuth configuration is incomplete.");
+    }
+
     const state = crypto.randomBytes(32).toString("hex");
 
     res.cookie(STATE_COOKIE, state, {
         ...cookieOptions,
-        path: "/api/auth",
         maxAge: 10 * 60 * 1000
     });
 
@@ -48,39 +55,38 @@ router.get("/discord", loginLimiter, (req, res) => {
         state
     });
 
-    res.redirect(
+    return res.redirect(
         `https://discord.com/oauth2/authorize?${params.toString()}`
     );
 });
 
-// Discord OAuth callback
+// Discord OAuth2 callback
 router.get("/callback", async (req, res) => {
     try {
-        const { code, state, iss, error } = req.query;
+        if (!isConfigured()) {
+            return res.status(500).send("OAuth configuration is incomplete.");
+        }
+
+        const { code, state } = req.query;
         const savedState = req.cookies[STATE_COOKIE];
 
-        if (error || !code || !state || !savedState) {
-            return res.status(400).send("Discord login was cancelled or invalid.");
-        }
-
-        const received = Buffer.from(String(state));
-        const saved = Buffer.from(String(savedState));
+        res.clearCookie(STATE_COOKIE, cookieOptions);
 
         if (
-            received.length !== saved.length ||
-            !crypto.timingSafeEqual(received, saved)
+            typeof code !== "string" ||
+            typeof state !== "string" ||
+            typeof savedState !== "string" ||
+            state.length !== savedState.length ||
+            !crypto.timingSafeEqual(
+                Buffer.from(state),
+                Buffer.from(savedState)
+            )
         ) {
-            return res.status(403).send("Invalid OAuth state.");
+            return res.status(400).send("Invalid OAuth state.");
         }
-
-        if (iss && iss !== "https://discord.com") {
-            return res.status(403).send("Invalid OAuth issuer.");
-        }
-
-        clearStateCookie(res);
 
         const tokenResponse = await fetch(
-            "https://discord.com/api/v10/oauth2/token",
+            "https://discord.com/api/oauth2/token",
             {
                 method: "POST",
                 headers: {
@@ -90,105 +96,89 @@ router.get("/callback", async (req, res) => {
                     client_id: process.env.DISCORD_CLIENT_ID,
                     client_secret: process.env.DISCORD_CLIENT_SECRET,
                     grant_type: "authorization_code",
-                    code: String(code),
+                    code,
                     redirect_uri: process.env.DISCORD_REDIRECT_URI
                 })
             }
         );
 
-        const tokens = await tokenResponse.json();
-
-        if (!tokenResponse.ok || !tokens.access_token) {
-            console.error("Discord token exchange failed.");
+        if (!tokenResponse.ok) {
             return res.status(401).send("Discord authentication failed.");
         }
 
+        const tokenData = await tokenResponse.json();
+
         const userResponse = await fetch(
-            "https://discord.com/api/v10/users/@me",
+            "https://discord.com/api/users/@me",
             {
                 headers: {
-                    Authorization: `Bearer ${tokens.access_token}`
+                    Authorization: `Bearer ${tokenData.access_token}`
                 }
             }
         );
 
-        const user = await userResponse.json();
-
-        if (!userResponse.ok || !user.id) {
-            return res.status(401).send("Could not verify Discord account.");
+        if (!userResponse.ok) {
+            return res.status(401).send("Unable to retrieve Discord account.");
         }
 
-        const session = jwt.sign(
-            {
-                id: user.id,
-                username: user.username,
-                global_name: user.global_name || null,
-                avatar: user.avatar || null
-            },
-            process.env.SESSION_SECRET,
-            {
-                expiresIn: "7d",
-                issuer: "arscripts",
-                audience: "arscripts-website"
-            }
+        const discordUser = await userResponse.json();
+
+        if (!discordUser.id) {
+            return res.status(401).send("Invalid Discord account.");
+        }
+
+        const sessionToken = crypto.randomBytes(32).toString("hex");
+        const tokenHash = hashToken(sessionToken);
+
+        await pool.query(
+            `INSERT INTO sessions
+                (token_hash, discord_user_id, expires_at)
+             VALUES ($1, $2, NOW() + INTERVAL '7 days')`,
+            [tokenHash, discordUser.id]
         );
 
-        res.cookie(SESSION_COOKIE, session, {
+        res.cookie(SESSION_COOKIE, sessionToken, {
             ...cookieOptions,
-            maxAge: 7 * 24 * 60 * 60 * 1000
+            maxAge: SESSION_DURATION
         });
 
-        res.redirect(`${process.env.FRONTEND_URL}/?login=success`);
-
+        return res.redirect(getFrontendUrl());
     } catch (error) {
-        console.error("OAuth callback error:", error.message);
-        clearStateCookie(res);
-        res.status(500).send("Authentication service error.");
+        console.error("Discord OAuth callback error:", error.message);
+        return res.status(500).send("Authentication failed.");
     }
 });
 
-// Check current login
-router.get("/me", (req, res) => {
-    const token = req.cookies[SESSION_COOKIE];
+// Check current authenticated session
+router.get("/me", requireAuth, (req, res) => {
+    return res.json({
+        authenticated: true,
+        discordUserId: req.user.discordUserId
+    });
+});
 
-    if (!token) {
-        return res.status(401).json({
-            authenticated: false
-        });
-    }
-
+// Logout and revoke the database session
+router.post("/logout", async (req, res) => {
     try {
-        const user = jwt.verify(token, process.env.SESSION_SECRET, {
-            issuer: "arscripts",
-            audience: "arscripts-website"
-        });
+        const sessionToken = req.cookies[SESSION_COOKIE];
 
-        return res.json({
-            authenticated: true,
-            user: {
-                id: user.id,
-                username: user.username,
-                global_name: user.global_name,
-                avatar: user.avatar
-            }
-        });
-    } catch {
+        if (sessionToken) {
+            await pool.query(
+                `UPDATE sessions
+                 SET revoked_at = NOW()
+                 WHERE token_hash = $1
+                 AND revoked_at IS NULL`,
+                [hashToken(sessionToken)]
+            );
+        }
+
         res.clearCookie(SESSION_COOKIE, cookieOptions);
 
-        return res.status(401).json({
-            authenticated: false
-        });
+        return res.json({ success: true });
+    } catch (error) {
+        console.error("Logout error:", error.message);
+        return res.status(500).json({ error: "Logout failed." });
     }
-});
-
-// Logout
-router.post("/logout", (req, res) => {
-    res.clearCookie(SESSION_COOKIE, cookieOptions);
-
-    res.json({
-        success: true,
-        message: "Logged out successfully."
-    });
 });
 
 module.exports = router;
