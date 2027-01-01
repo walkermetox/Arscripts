@@ -1,0 +1,312 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --background: #080810;
+    --surface: #11101a;
+    --purple: #a984f4;
+    --purple-light: #cbb5ff;
+    --text: #f5f2fa;
+    --muted: #9690a3;
+    --border: rgba(190, 160, 255, 0.15);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    min-height: 100vh;
+    background:
+        radial-gradient(
+            ellipse at 50% 35%,
+            rgba(117, 73, 190, 0.13),
+            transparent 48%
+        ),
+        var(--background);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* NAVIGATION */
+
+.navbar {
+    width: 100%;
+    height: 78px;
+    padding: 0 7%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: white;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 5px;
+}
+
+.brand-icon {
+    color: var(--purple-light);
+    font-size: 30px;
+    text-shadow: 0 0 15px var(--purple);
+}
+
+.home-link {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    transition: color .2s ease;
+}
+
+.home-link:hover {
+    color: var(--purple-light);
+}
+
+/* MAIN */
+
+.login-container {
+    flex: 1;
+    width: 100%;
+    max-width: 1100px;
+    margin: auto;
+    padding: 50px 25px 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+/* ORBITAL GRAPHIC */
+
+.orbital {
+    position: relative;
+    width: 230px;
+    height: 230px;
+    margin-bottom: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        rgba(160, 120, 255, 0.12),
+        transparent 70%
+    );
+    filter: drop-shadow(0 0 30px rgba(160,120,255,.15));
+}
+
+.orbit {
+    position: absolute;
+    border: 1px solid rgba(192, 158, 255, 0.5);
+    border-radius: 50%;
+}
+
+.orbit-one {
+    width: 190px;
+    height: 190px;
+    transform: rotateX(65deg);
+}
+
+.orbit-two {
+    width: 190px;
+    height: 190px;
+    transform: rotateY(65deg);
+}
+
+.core {
+    width: 75px;
+    height: 75px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(201, 177, 255, .7);
+    border-radius: 50%;
+    color: white;
+    font-size: 34px;
+    font-weight: 800;
+    background: rgba(158, 119, 255, .12);
+    box-shadow:
+        0 0 25px rgba(168, 132, 244, .3),
+        inset 0 0 20px rgba(168, 132, 244, .15);
+}
+
+/* CONTENT */
+
+.content {
+    width: 100%;
+    max-width: 600px;
+}
+
+.eyebrow {
+    color: var(--purple-light);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 4px;
+}
+
+h1 {
+    margin-top: 22px;
+    font-size: clamp(48px, 9vw, 76px);
+    line-height: 1.04;
+    letter-spacing: -5px;
+    font-weight: 800;
+}
+
+h1 span {
+    background: linear-gradient(
+        110deg,
+        #cbb5ff,
+        #9770ed,
+        #e2d6ff
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.description {
+    max-width: 440px;
+    margin: 25px auto 35px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.9;
+}
+
+/* DISCORD BUTTON */
+
+.discord-button {
+    min-height: 56px;
+    padding: 0 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: linear-gradient(
+        110deg,
+        #b99bff,
+        #9470e9
+    );
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 12px;
+    color: #171020;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 8px 30px rgba(151, 112, 237, .15);
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.discord-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 35px rgba(151, 112, 237, .3);
+}
+
+.discord-button:active {
+    transform: scale(.97);
+}
+
+.discord-icon {
+    font-size: 21px;
+}
+
+/* SECURITY NOTE */
+
+.security-note {
+    max-width: 470px;
+    margin: 40px auto 0;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 12px;
+}
+
+.security-note span {
+    color: var(--purple-light);
+    font-size: 17px;
+}
+
+.security-note p {
+    color: #858092;
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+/* FOOTER */
+
+footer {
+    width: 100%;
+    padding: 25px 7%;
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    border-top: 1px solid rgba(255,255,255,.05);
+    color: #777183;
+    font-size: 9px;
+    letter-spacing: 2px;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+    .navbar {
+        height: 68px;
+        padding: 0 22px;
+    }
+
+    .brand {
+        font-size: 11px;
+        letter-spacing: 3px;
+    }
+
+    .login-container {
+        padding: 45px 22px 80px;
+    }
+
+    .orbital {
+        width: 190px;
+        height: 190px;
+        margin-bottom: 35px;
+    }
+
+    .orbit-one,
+    .orbit-two {
+        width: 160px;
+        height: 160px;
+    }
+
+    h1 {
+        letter-spacing: -3px;
+    }
+
+    .description {
+        font-size: 13px;
+    }
+
+    .discord-button {
+        width: 100%;
+    }
+
+    footer {
+        padding: 20px;
+        font-size: 8px;
+        letter-spacing: 1px;
+    }
+}
