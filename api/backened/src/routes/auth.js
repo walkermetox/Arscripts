@@ -142,7 +142,9 @@ router.get("/callback", async (req, res) => {
             maxAge: SESSION_DURATION
         });
 
-        return res.redirect(getFrontendUrl());
+        return res.redirect(
+    new URL("/dashboard/", getFrontendUrl()).toString()
+);
     } catch (error) {
         console.error("Discord OAuth callback error:", error.message);
         return res.status(500).send("Authentication failed.");
