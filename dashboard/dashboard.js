@@ -6,7 +6,6 @@ const loadingScreen = document.getElementById("loadingScreen");
 
 const accountStatus = document.getElementById("accountStatus");
 const accountStatusCard = document.getElementById("accountStatusCard");
-const discordUserId = document.getElementById("discordUserId");
 const logoutButton = document.getElementById("logoutButton");
 
 // Redirect unauthenticated users
@@ -14,16 +13,17 @@ function redirectToLogin() {
     window.location.replace("/login/");
 }
 
-// Verify the current session with the backend
+// Verify the user's session
 async function checkSession() {
     try {
+
         const response = await fetch(`${API_URL}/api/auth/me`, {
             method: "GET",
             credentials: "include",
             cache: "no-store"
         });
 
-        // Session does not exist or has expired
+        // Session missing or expired
         if (response.status === 401) {
             redirectToLogin();
             return;
@@ -37,7 +37,7 @@ async function checkSession() {
 
         const data = await response.json();
 
-        // Validate the response
+        // Validate authentication response
         if (
             data.authenticated !== true ||
             !data.discordUserId
@@ -46,12 +46,11 @@ async function checkSession() {
             return;
         }
 
-        // Display authenticated account information
+        // Update visible account status
         accountStatus.textContent = "Authenticated";
         accountStatusCard.textContent = "Active";
-        discordUserId.textContent = data.discordUserId;
 
-        // Reveal dashboard only after successful verification
+        // Reveal dashboard after successful verification
         loadingScreen.hidden = true;
         dashboard.hidden = false;
 
@@ -82,7 +81,6 @@ logoutButton.addEventListener("click", async () => {
             throw new Error("Logout failed.");
         }
 
-        // Redirect after successful logout
         redirectToLogin();
 
     } catch (error) {
@@ -96,5 +94,5 @@ logoutButton.addEventListener("click", async () => {
     }
 });
 
-// Start authentication verification
+// Start session verification
 checkSession();
