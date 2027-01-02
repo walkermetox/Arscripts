@@ -10,7 +10,7 @@ const logoutButton = document.getElementById("logoutButton");
 
 // Redirect unauthenticated users
 function redirectToLogin() {
-    window.location.replace("/login/");
+    window.location.replace("https://arscripts.space/login/");
 }
 
 // Verify the user's session
