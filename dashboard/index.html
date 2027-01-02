@@ -4,13 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <meta name="robots" content="noindex, nofollow">
 
     <title>Dashboard | Arscripts</title>
 
     <link rel="stylesheet" href="css/style.css">
-    <script src="dashboard.js" defer></script>
+    <script src="js/dashboard.js" defer></script>
 </head>
 
 <body>
@@ -23,7 +22,7 @@
         </div>
     </div>
 
-    <!-- Dashboard: Hidden Until Authentication Succeeds -->
+    <!-- Protected Dashboard Interface -->
     <div class="dashboard-layout" id="dashboardContent" hidden>
 
         <!-- Sidebar -->
@@ -43,9 +42,10 @@
 
         </aside>
 
-        <!-- Main Dashboard -->
+        <!-- Main Content -->
         <main class="main-content">
 
+            <!-- Header -->
             <header class="topbar">
 
                 <div>
@@ -70,7 +70,7 @@
 
             </section>
 
-            <!-- Account Information -->
+            <!-- Account Overview -->
             <section class="dashboard-grid">
 
                 <article class="dashboard-card">
@@ -79,17 +79,17 @@
 
                     <h3 id="accountStatusCard">Active</h3>
 
-                    <p>Your current authentication status.</p>
+                    <p>Your account is successfully authenticated.</p>
 
                 </article>
 
                 <article class="dashboard-card">
 
-                    <p class="card-label">DISCORD USER ID</p>
+                    <p class="card-label">SECURITY</p>
 
-                    <h3 id="discordUserId">Loading...</h3>
+                    <h3>Protected</h3>
 
-                    <p>Your connected Discord account identifier.</p>
+                    <p>Your Discord session is securely managed.</p>
 
                 </article>
 
@@ -106,7 +106,7 @@
 
             </section>
 
-            <!-- Settings Section -->
+            <!-- Settings -->
             <section class="dashboard-card settings-section" id="settings">
 
                 <p class="card-label">ACCOUNT MANAGEMENT</p>
