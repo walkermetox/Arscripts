@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 const express = require("express");
@@ -6,6 +5,9 @@ const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
+const path = require("path");
+const crypto = require("crypto");
+const pool = require("./database/connection");
 
 const authRoutes = require("./routes/auth");
 const accountRoutes = require("./routes/account");
@@ -17,6 +19,10 @@ const allowedOrigins = [
     "https://arscripts.space",
     "https://www.arscripts.space"
 ];
+
+if (process.env.DISCORD_REDIRECT_URI) {
+    allowedOrigins.push(new URL(process.env.DISCORD_REDIRECT_URI).origin);
+}
 
 app.set("trust proxy", 1);
 
@@ -51,6 +57,39 @@ app.get("/health", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/account", accountRoutes);
+
+// Only send dashboard files to logged-in users
+async function requirePageLogin(req, res, next) {
+    res.set("Cache-Control", "no-store");
+
+    try {
+        const token = req.cookies.arscripts_session;
+
+        if (token) {
+            const hash = crypto
+                .createHash("sha256")
+                .update(token)
+                .digest("hex");
+
+            const result = await pool.query(
+                `SELECT 1 FROM sessions
+                 WHERE token_hash = $1
+                   AND revoked_at IS NULL
+                   AND expires_at > NOW()`,
+                [hash]
+            );
+
+            if (result.rows.length) return next();
+        }
+
+        return res.redirect(process.env.FRONTEND_URL);
+    } catch (error) {
+        return next(error);
+    }
+}
+
+app.use("/dashboard", requirePageLogin,
+    express.static(path.join(__dirname, "dashboard")));
 
 app.use((req, res) => {
     res.status(404).json({ error: "Route not found." });
